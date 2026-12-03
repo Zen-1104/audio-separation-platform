@@ -6,24 +6,23 @@ from torch.utils.data import Dataset
 
 class ESC50Dataset(Dataset):
     def __init__(self, csv_file, audio_dir,
-                 target_sample_rate = 22050,  # Standard freq
-                 num_samples = 22050 * 5,     # Fixed length - 30 secs
+                 target_sample_rate = 22050,
+                 num_samples = 22050 * 5,
                  augment = False):
 
-        self.annotations        = pd.read_csv(csv_file)
-        self.audio_dir          = audio_dir
+        self.annotations = pd.read_csv(csv_file)
+        self.audio_dir = audio_dir
         self.target_sample_rate = target_sample_rate
-        self.num_samples        = num_samples
-        self.augment            = augment
+        self.num_samples = num_samples
+        self.augment = augment
 
         self.mel_spectrogram = torchaudio.transforms.MelSpectrogram(
             sample_rate = target_sample_rate,
-            n_fft = 1024,                          # Freq resolution
-            hop_length = 512,                      # Time resolution
-            n_mels = 128                           # Ouput height
+            n_fft = 1024,
+            hop_length = 512,
+            n_mels = 128
         )
 
-        # Only applied when augment = true
         self.freq_mask = torchaudio.transforms.FrequencyMasking(freq_mask_param = 20)
         self.time_mask = torchaudio.transforms.TimeMasking(time_mask_param = 40)
 
@@ -44,16 +43,13 @@ class ESC50Dataset(Dataset):
             print(f"Skipping corrupt file: {audio_path} — {e}")
             return self.__getitem__((index + 1) % len(self))
 
-        # Resample if needed
         if sr != self.target_sample_rate:
             resampler = torchaudio.transforms.Resample(sr, self.target_sample_rate)
-            signal    = resampler(signal)
+            signal = resampler(signal)
 
-        # Convert to mono
         if signal.shape[0] > 1:
             signal = torch.mean(signal, dim = 0, keepdim = True)
 
-        # Trim to fixed length
         if signal.shape[1] > self.num_samples:
             signal = signal[:, :self.num_samples]
 
@@ -61,10 +57,8 @@ class ESC50Dataset(Dataset):
             num_missing = self.num_samples - signal.shape[1]
             signal = torch.nn.functional.pad(signal, (0, num_missing))
 
-        # Compute mel spectrogram
         mel = self.mel_spectrogram(signal)
 
-        # SpecAugment — only during training
         if self.augment:
             mel = self.freq_mask(mel)
             mel = self.time_mask(mel)
@@ -74,8 +68,8 @@ class ESC50Dataset(Dataset):
 
 
 if __name__ == "__main__":
-    csv_path   = "data/esc50.csv"
-    audio_path = "data/audio"
+    csv_path = "data/esc50.csv"
+    audio_path = "../datasets/raw/esc50/audio"
 
     if os.path.exists(csv_path) and os.path.exists(audio_path):
         dataset = ESC50Dataset(csv_path, audio_path, augment = False)

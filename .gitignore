@@ -12,21 +12,59 @@ build/
 .env.*
 *.env
 
-# Runtime folders
+# Runtime and generated outputs
 backend/separated/
 backend/spectrograms/
 backend/temp_uploads/
+backend/outputs/
+backend/results/
+backend/stems/
 
-# Training data
+# Training data (download separately; do not commit bulk audio)
 backend/data/audio/
 backend/data/gtzan_data/
+backend/data/ESC-50/
 backend/data/ESC-50-master/
+backend/data/esc50/
+backend/data/gtzan/
 
-# Local test files
+# Nature evaluation dataset downloads and extracted source audio
+backend/benchmarks/nature/data/
+
+# Nature evaluation datasets reused or acquired under backend/data
+backend/data/FSD50K.dev_audio/
+backend/data/FSD50K.eval_audio/
+backend/data/FSD50K.ground_truth/
+backend/data/FSD50K.metadata/
+backend/data/FSD50K.doc/
+backend/data/RealDESED/
+
+
+# Canonical locally stored datasets
+backend/data/FSD50K.dev_audio
+backend/data/FSD50K.eval_audio
+backend/data/FSD50K.doc
+backend/data/FSD50K.ground_truth
+backend/data/FSD50K.metadata
+backend/data/RealDESED
+backend/data/audio
+backend/data/gtzan_data
+datasets/raw/
+datasets/metadata/fsd50k/
+
+datasets/metadata/nature/preflight/
+datasets/splits/nature/
+
+# Private Nature Mode recovery and research archives
+backend/benchmarks/nature/research_archive/
+
+# Local test media and logs
 backend/Test_audios/
 *.log
 *.wav
 *.mp3
+*.flac
+*.ogg
 
 # Frontend
 frontend/node_modules/
@@ -49,3 +87,31 @@ upload_hf.py
 .idea/
 *.swp
 *.swo
+
+# Project-local isolated Python environments
+.environments/
+backend/Models/nature_dymn10_v2_20261128/model_state.pt
+
+# Locally provisioned model weights and research checkpoints
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+
+# Local datasets, manifests, and private Nature research
+datasets/raw/
+datasets/metadata/
+datasets/splits/
+backend/data/
+backend/benchmarks/nature/
+
+# Additional generated and local-only resources
+.venv/
+venv/
+runtime/
+backend/downloads/
+backend/cache/
+backend/**/__pycache__/
+frontend/coverage/
+**/.DS_Store
+**/._*

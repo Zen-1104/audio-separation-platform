@@ -1,0 +1,48 @@
+{
+  "architecture": "EfficientAT DyMN10",
+  "calibration_macro_ap": 0.03595319390296936,
+  "checkpoint_source": "benchmarks/nature/data/results/dymn10_v2_kaggle_v6_completion_20261129/nature-mode-dymn10-v2-train/best.pt",
+  "class_count": 200,
+  "dependencies": {
+    "numpy": "1.26.4",
+    "python": "3.11",
+    "soundfile": "0.13.1",
+    "torch": "2.2.2",
+    "torchaudio": "2.2.2",
+    "torchvision": "0.17.2"
+  },
+  "efficientat_source_commit": "a425fdce92572e602a1d5634799bd9f1f2efa806",
+  "evaluation": {
+    "calibration_selection_metric": "tie-aware macro average precision on classes with both positive and negative targets",
+    "calibration_split_count": 1517,
+    "final_test": "official FSD50K eval; submitted separately, no result included in this package",
+    "label_caveat": "FSD50K labels are weak and non-exhaustive"
+  },
+  "inference_state_sha256": "2f4cb2f6b21ebe8f3c177363a3d33b91d014a5ef56db6e834ddb31d8c6b09e1a",
+  "model_version": "dymn10-fsd50k-v2-20261128-epoch7",
+  "preprocessing": {
+    "channels": "mono by arithmetic channel mean",
+    "duration": "full recording, with service-level maximum duration",
+    "hop_length": 320,
+    "inference_augmentation": "disabled; original eval implementation retained",
+    "log_normalization": "(log(power_mel + 0.00001) + 4.5) / 5",
+    "mel_bands": 128,
+    "mel_scale": "torchaudio.compliance.kaldi.get_mel_banks from vendored AugmentMelSTFT",
+    "n_fft": 1024,
+    "preemphasis": [
+      -0.97,
+      1.0
+    ],
+    "sample_rate_hz": 32000,
+    "spectrogram": "centered power STFT, Hann window periodic=False",
+    "window_length": 800
+  },
+  "score_semantics": "sigmoid of raw multi-label logit; not calibrated as probability",
+  "selected_epoch": 7,
+  "source_checkpoint_sha256": "1c26fce12882f6d8e459edf0c4508254d044e08f35c9da373a3dca6261535562",
+  "split_signature": "c438d5aafec9b51d059d6f26fbff71cd30879efcbda65feb3a8f6c13811feccb",
+  "task": "200-class multi-label clip-level sound classification",
+  "training_completed_epochs": 15,
+  "training_global_step": 59145,
+  "vocabulary_sha256": "231755500edb5af079678a5870d7aa2bc2d031c1712cfb54855d0499c75ab3b0"
+}

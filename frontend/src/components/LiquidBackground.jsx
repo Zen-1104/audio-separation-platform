@@ -1,9 +1,8 @@
-import React, { useRef, useMemo, memo } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
-import * as THREE from 'three'
-
+import React, { useEffect, useRef, useMemo, memo, useState } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
 const fragmentShader = `
-precision highp float; 
+precision highp float;
 
 uniform float u_time;
 uniform vec3 u_color1;
@@ -41,63 +40,118 @@ float snoise(vec2 v){
 
 void main() {
   vec2 uv = vUv;
-  
+
   float noise = snoise(vec2(uv.x * 2.0 + u_time * 0.35, uv.y * 2.0 - u_time * 0.35));
   float noise2 = snoise(vec2(uv.x * 3.0 - u_time * 0.3, uv.y * 3.0 + u_time * 0.4));
-  
+
   vec2 warpedUv = uv + vec2(noise * 0.2, noise2 * 0.2);
-  
+
   vec3 finalColor = mix(u_color1, u_color2, warpedUv.x);
   finalColor = mix(finalColor, u_color3, warpedUv.y);
-  
+
   gl_FragColor = vec4(finalColor, 1.0);
 }
-`
-
+`;
 const vertexShader = `
 varying vec2 vUv;
 void main() {
   vUv = uv;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
-`
-
+`;
 const FluidPlane = () => {
-  const meshRef = useRef()
-
+  const meshRef = useRef();
   const uniforms = useMemo(() => ({
-    u_time: { value: 0 },
-    u_color1: { value: new THREE.Color('#a800d4') }, 
-    u_color2: { value: new THREE.Color('#4d0066') }, 
-    u_color3: { value: new THREE.Color('#150020') }  
-  }), [])
-
-  useFrame((state) => {
-    if (meshRef.current) {
-      meshRef.current.material.uniforms.u_time.value = state.clock.elapsedTime
+    u_time: {
+      value: 0
+    },
+    u_color1: {
+      value: new THREE.Color('#a800d4')
+    },
+    u_color2: {
+      value: new THREE.Color('#4d0066')
+    },
+    u_color3: {
+      value: new THREE.Color('#150020')
     }
-  })
-
-  return (
-    <mesh ref = {meshRef}>
-      <planeGeometry args = {[2, 2]} />
-      <shaderMaterial
-        uniforms = {uniforms}
-        vertexShader = {vertexShader}
-        fragmentShader = {fragmentShader}
-      />
-    </mesh>
-  )
+  }), []);
+  useFrame(state => {
+    if (meshRef.current) {
+      meshRef.current.material.uniforms.u_time.value = state.clock.elapsedTime;
+    }
+  });
+  return <mesh ref={meshRef}>
+      <planeGeometry args={[2, 2]} />
+      <shaderMaterial uniforms={uniforms} vertexShader={vertexShader} fragmentShader={fragmentShader} />
+    </mesh>;
+};
+function BackgroundRenderer({
+  animate
+}) {
+  const {
+    invalidate,
+    gl
+  } = useThree();
+  useEffect(() => {
+    if (!animate) return undefined;
+    let timer;
+    let intersectsViewport = false;
+    const update = () => {
+      window.clearInterval(timer);
+      if (intersectsViewport && !document.hidden) {
+        // Keep the original shader and time scale while rendering at a lower
+        // cadence to reduce GPU work on long Home and Results pages.
+        timer = window.setInterval(invalidate, 1000 / 30);
+      }
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      intersectsViewport = entry.isIntersecting;
+      update();
+    });
+    observer.observe(gl.domElement);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      window.clearInterval(timer);
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [animate, gl, invalidate]);
+  return <FluidPlane />;
 }
-
 const LiquidBackground = () => {
-  return (
-    <div style = {{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 0, pointerEvents: 'none' }}>
-      <Canvas camera = {{ position: [0, 0, 1] }}>
-        <FluidPlane />
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReducedMotion(query.matches);
+    query.addEventListener?.('change', update);
+    return () => query.removeEventListener?.('change', update);
+  }, []);
+  const fallback = <div className="liquid-background-fallback" />;
+  return <div style={{
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
+    zIndex: 0,
+    pointerEvents: 'none'
+  }}>
+      <Canvas camera={{
+      position: [0, 0, 1]
+    }}
+    // The background is non-interactive; scrolling only changes its
+    // measured top/left and needlessly reconfigures the R3F root.
+    resize={{
+      scroll: false
+    }} frameloop="demand" gl={{
+      antialias: false
+    }} fallback={fallback} style={{
+      width: '100%',
+      height: '100%',
+      display: 'block'
+    }}>
+          <BackgroundRenderer animate={!reducedMotion} />
       </Canvas>
-    </div>
-  )
-}
-
-export default memo(LiquidBackground)
+    </div>;
+};
+export default memo(LiquidBackground);
